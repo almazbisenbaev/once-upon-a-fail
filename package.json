@@ -1,0 +1,15 @@
+{
+  "name": "once-upon-a-fail",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turn a bug report into an approved Kane CLI regression test, reproduce it, hand the evidence to a coding agent, and rerun it.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node scripts/start.js",
+    "editor": "node --watch-path=draft-editor/store.js --watch-path=draft-editor/server.js draft-editor/server.js",
+    "tool": "node once-upon-a-fail/server.js",
+    "rerun": "node once-upon-a-fail/bin/once-upon-a-fail.js run tests/regressions/draft_title_survives_reload_test.md",
+    "tests": "node once-upon-a-fail/bin/once-upon-a-fail.js list",
+    "reset-demo": "node scripts/reset-demo.js"
+  }
+}

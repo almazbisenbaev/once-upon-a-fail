@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Once Upon a Fail</title>
+<style>
+  :root {
+    --bg: #f4f3ef; --panel: #fff; --ink: #1b1c1e; --muted: #67696e; --line: #dfddd6;
+    --accent: #1f4fd1; --accent-ink: #fff;
+    --red: #b4231b; --red-bg: #fbeceb; --green: #1d7a3e; --green-bg: #e8f5ec;
+    --amber: #8a5a00; --amber-bg: #fdf4e1; --gray-bg: #eeeeec;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, sans-serif; }
+  header { display: flex; align-items: baseline; gap: 16px; padding: 18px 28px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  header h1 { margin: 0; font: 700 19px var(--mono); letter-spacing: -.02em; }
+  header h1 a { color: inherit; text-decoration: none; }
+  header h1 a:hover { text-decoration: underline; }
+  header p { margin: 0; color: var(--muted); font-size: 14px; }
+  header .env { margin-left: auto; font: 12px var(--mono); color: var(--muted); }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 80px; display: grid; gap: 20px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 22px 24px; }
+  section.locked { opacity: .5; pointer-events: none; }
+  h2 { margin: 0 0 4px; font-size: 17px; display: flex; gap: 10px; align-items: center; }
+  h2 .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 13px; }
+  .lede { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+  label { display: block; font-weight: 600; font-size: 13px; margin: 14px 0 5px; }
+  label small { font-weight: 400; color: var(--muted); }
+  input[type=text], input[type=url], textarea, select {
+    width: 100%; border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font: inherit; background: #fff; color: inherit;
+  }
+  textarea { min-height: 64px; resize: vertical; }
+  input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+  button { font: 600 14px system-ui, sans-serif; border-radius: 6px; padding: 9px 16px; cursor: pointer; border: 1px solid var(--line); background: #fff; color: var(--ink); }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.link { border: 0; background: none; color: var(--accent); padding: 0; font-weight: 500; }
+  .split { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; }
+  @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  @media (max-width: 600px) { .grid2 { grid-template-columns: 1fr; } }
+  .steps { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+  .step { border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: grid; grid-template-columns: 26px 110px 1fr auto; gap: 8px; align-items: start; }
+  .step.check { border-color: var(--accent); background: #f5f7ff; }
+  .step .idx { font: 600 13px var(--mono); color: var(--muted); padding-top: 8px; text-align: center; }
+  .step .body { display: grid; gap: 6px; }
+  .step .tools { display: flex; flex-direction: column; gap: 4px; }
+  .step .tools button { padding: 2px 8px; font-size: 12px; }
+  .assumptions, .problems { margin: 14px 0 0; padding: 10px 14px 10px 32px; border-radius: 8px; font-size: 14px; }
+  .assumptions { background: var(--amber-bg); color: var(--amber); }
+  .problems { background: var(--red-bg); color: var(--red); }
+  .assumptions:empty, .problems:empty { display: none; }
+  pre { margin: 0; background: #17181b; color: #e9e9e6; border-radius: 8px; padding: 14px; font: 12.5px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 560px; overflow: auto; }
+  .tag { display: inline-block; font: 600 11px var(--mono); padding: 2px 8px; border-radius: 99px; background: var(--gray-bg); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .tag.ok { background: var(--green-bg); color: var(--green); }
+  .tag.warn { background: var(--amber-bg); color: var(--amber); }
+  .muted { color: var(--muted); font-size: 13px; }
+  code { font: 13px var(--mono); background: var(--gray-bg); padding: 1px 5px; border-radius: 4px; }
+  .runsteps { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 6px; }
+  .runsteps li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; padding: 8px 10px; border-radius: 6px; background: #fafaf8; border: 1px solid var(--line); }
+  .runsteps li .actions { grid-column: 2 / 4; font: 12px var(--mono); color: var(--muted); }
+  .runsteps .st { font-weight: 700; text-align: center; }
+  .s-passed .st { color: var(--green); } .s-failed { background: var(--red-bg) !important; border-color: #efc4c1 !important; } .s-failed .st { color: var(--red); }
+  .s-running .st { color: var(--accent); } .s-running { border-color: var(--accent) !important; }
+  .s-skipped, .s-not\ run, .s-pending { color: var(--muted); }
+  .log { font: 12px var(--mono); color: var(--muted); margin-top: 10px; display: grid; gap: 2px; }
+  .verdict { margin-top: 16px; border-radius: 8px; padding: 16px 18px; }
+  .verdict h3 { margin: 0 0 4px; font-size: 16px; }
+  .verdict.reproduced { background: var(--red-bg); color: var(--red); }
+  .verdict.passed { background: var(--green-bg); color: var(--green); }
+  .verdict.inconclusive { background: var(--amber-bg); color: var(--amber); }
+  .verdict.interrupted { background: var(--gray-bg); color: var(--ink); }
+  .compare { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin-top: 10px; color: var(--ink); font-size: 14px; }
+  .compare b { font: 600 12px var(--mono); text-transform: uppercase; color: var(--muted); padding-top: 2px; }
+  .compare .obs { font: 600 15px var(--mono); }
+  .agentlog { margin-top: 12px; display: grid; gap: 6px; font-size: 14px; }
+  .agentlog .tool { font: 12px var(--mono); color: var(--muted); }
+  .agentlog .say { white-space: pre-wrap; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .choices { grid-template-columns: 1fr; } }
+  .choice { text-align: left; display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-weight: 400; }
+  .choice b { font-size: 15px; }
+  .choice span { color: var(--muted); font-size: 13px; }
+  .choice[aria-checked=true] { border-color: var(--accent); background: #f5f7ff; box-shadow: inset 0 0 0 1px var(--accent); }
+  .target { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fafaf8; font-size: 14px; }
+  .target a { color: var(--accent); margin-left: auto; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1><a href="/" title="Back to the home page">Once Upon a Fail</a></h1>
+  <p>Bug report → approved Kane test → reproduction → fix → verified rerun</p>
+  <span class="env" id="env">checking tools…</span>
+</header>
+
+<main>
+  <!-- 1. Report intake -->
+  <section id="s-report">
+    <h2><span class="n">1</span> Describe the bug</h2>
+    <p class="lede">Pick the app to test, then say what the user did, what they saw, and what should have happened.</p>
+    <div class="choices" role="radiogroup" aria-label="What to test">
+      <button type="button" class="choice" id="mode-demo" role="radio" aria-checked="false">
+        <b>Try the demo</b>
+        <span>Use the sample draft editor and its customer report. It has a real save bug.</span>
+      </button>
+      <button type="button" class="choice" id="mode-own" role="radio" aria-checked="false">
+        <b>Test my app</b>
+        <span>Point Once Upon a Fail at a test instance of your own app and paste your report.</span>
+      </button>
+    </div>
+    <form id="report-form" hidden>
+      <div id="demo-target" class="target" hidden>
+        <span class="tag ok">sample editor</span>
+        <code id="demo-url"></code>
+        <a id="demo-open" href="#" target="_blank" rel="noopener">Open sample editor ↗</a>
+        <span class="muted" id="demo-down" hidden>not running: start it with <code>npm start</code></span>
+      </div>
+      <div id="own-target" hidden>
+        <label for="r-url">Target URL <small>a test instance of the app, not production</small></label>
+        <input type="url" id="r-url" required placeholder="http://localhost:3000/page-with-the-bug">
+      </div>
+      <label for="r-desc">What the user did and what happened</label>
+      <textarea id="r-desc" required rows="3" placeholder="I changed … and clicked … then …"></textarea>
+      <label for="r-exp">Expected behavior <small>leave blank if the report doesn't say; you'll have to supply it before running</small></label>
+      <textarea id="r-exp" rows="2" placeholder="After …, the … shows …"></textarea>
+      <div class="row">
+        <button class="primary" type="submit" id="gen-btn">Generate test</button>
+        <span class="muted" id="gen-status"></span>
+      </div>
+    </form>
+  </section>
+
+  <!-- 2. Editable preview -->
+  <section id="s-review" class="locked">
+    <h2><span class="n">2</span> Review the test</h2>
+    <p class="lede">Correct anything that misreads the report. Kane runs exactly the saved file, so nothing runs until you approve.</p>
+    <div class="split">
+      <div>
+        <label for="t-name">Test name</label>
+        <input type="text" id="t-name">
+        <label for="t-url">Start page</label>
+        <input type="url" id="t-url">
+        <label for="t-state">Starting state</label>
+        <textarea id="t-state" rows="2"></textarea>
+        <div class="grid2">
+          <div>
+            <label for="t-setup-method">Restore with <small>(before each run)</small></label>
+            <select id="t-setup-method"><option value="">no setup request</option><option>POST</option><option>PUT</option><option>GET</option></select>
+          </div>
+          <div>
+            <label for="t-setup-path">Setup path <small>relative to the target</small></label>
+            <input type="text" id="t-setup-path" placeholder="/__fixtures/reset">
+          </div>
+        </div>
+        <label>Steps <small>Kane runs them in order; the check step is the behavior under test</small></label>
+        <ol class="steps" id="steps"></ol>
+        <div class="row" style="margin-top:8px">
+          <button type="button" id="add-action">+ Action</button>
+          <button type="button" id="add-check">+ Check</button>
+        </div>
+        <label for="t-exp">Expected result</label>
+        <textarea id="t-exp" rows="2"></textarea>
+        <label for="t-bug">Evidence of the bug</label>
+        <textarea id="t-bug" rows="2"></textarea>
+        <ul class="assumptions" id="assumptions"></ul>
+        <ul class="problems" id="problems"></ul>
+        <div class="row">
+          <button class="primary" type="button" id="approve-btn">Approve &amp; save test</button>
+          <span id="approved-tag"></span>
+        </div>
+      </div>
+      <div>
+        <label>File Kane will run <small id="file-name"></small></label>
+        <pre id="md-preview">—</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Run -->
+  <section id="s-run">
+    <h2><span class="n">3</span> Run with Kane</h2>
+    <p class="lede">Restores the starting state, then runs the saved file with <code>kane-cli testmd run</code>. The target can change between builds; the steps can't.</p>
+    <div class="grid2">
+      <div>
+        <label for="run-file">Saved test</label>
+        <select id="run-file"><option value="">no saved tests yet</option></select>
+      </div>
+      <div>
+        <label for="run-target">Target override <small>optional: another build of the same app</small></label>
+        <input type="url" id="run-target" placeholder="uses the start page in the file">
+      </div>
+    </div>
+    <div class="row">
+      <button class="primary" type="button" id="run-btn">Run test</button>
+      <label style="margin:0;font-weight:400"><input type="checkbox" id="run-headless"> headless</label>
+      <span class="muted" id="run-cmd"></span>
+    </div>
+    <ul class="runsteps" id="run-steps"></ul>
+    <div class="log" id="run-log"></div>
+    <div id="verdict"></div>
+  </section>
+
+  <!-- 4. Agent feedback -->
+  <section id="s-agent" class="locked">
+    <h2><span class="n">4</span> Hand the evidence to the coding agent</h2>
+    <p class="lede">Every run writes <code>ONCE-UPON-A-FAIL-RESULT.md</code> and <code>.once-upon-a-fail/last-run.json</code> in the workspace. Any agent can read them; the workspace <code>CLAUDE.md</code> / <code>AGENTS.md</code> point there.</p>
+    <div class="split">
+      <div>
+        <div class="row" style="margin-top:0">
+          <button class="primary" type="button" id="agent-btn">Ask Claude Code to fix it</button>
+          <button type="button" id="copy-btn">Copy prompt for another agent</button>
+        </div>
+        <p class="hint" id="agent-hint"></p>
+        <div class="agentlog" id="agent-log"></div>
+        <div class="row" id="rerun-row" hidden>
+          <button class="primary" type="button" id="rerun-btn">Rerun the saved test</button>
+          <span class="muted">same file, same starting state</span>
+        </div>
+      </div>
+      <div>
+        <label id="feedback-path">ONCE-UPON-A-FAIL-RESULT.md</label>
+        <pre id="feedback">—</pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const SAMPLE = {
+  description: 'I changed the title of my draft and clicked Save. It looked right until I refreshed, then the old title came back.',
+  expected: 'The new title is still there after refreshing the page.',
+};
+
+let scenario = null;      // the scenario being edited
+let approvedMd = null;    // markdown of the last approved version
+let approvedNote = '';    // shown next to the approved tag
+let lastPrompt = '';
+let lastOutcome = null;
+let claudeReady = false;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await r.json();
+  if (!r.ok) throw Object.assign(new Error(data.error || r.status), data);
+  return data;
+}
+
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+
+// ---------- environment ----------
+api('/api/env').then((env) => {
+  $('#env').textContent = `kane-cli ${env.kane || 'missing'} · claude ${env.claude ? 'ready' : 'missing'}`;
+  claudeReady = !!env.claude;
+  if (!env.claude) { $('#agent-btn').disabled = true; $('#agent-hint').textContent = 'claude CLI not found: copy the prompt into your agent instead.'; }
+  if (env.active) follow(env.active);
+  demo = env.demo;
+  $('#demo-url').textContent = demo.url;
+  $('#demo-open').href = demo.url;
+  $('#demo-open').hidden = !demo.up;
+  $('#demo-down').hidden = demo.up;
+  if (location.hash === '#demo') setMode('demo');
+});
+
+// ---------- 1. report ----------
+let demo = { url: 'http://localhost:4100/drafts/1', up: false };
+let mode = null;
+
+function setMode(next) {
+  const wasDemo = mode === 'demo';
+  mode = next;
+  $('#mode-demo').setAttribute('aria-checked', next === 'demo');
+  $('#mode-own').setAttribute('aria-checked', next === 'own');
+  $('#report-form').hidden = false;
+  $('#demo-target').hidden = next !== 'demo';
+  $('#own-target').hidden = next !== 'own';
+  if (next === 'demo') {
+    $('#r-url').value = demo.url;
+    $('#r-desc').value = SAMPLE.description;
+    $('#r-exp').value = SAMPLE.expected;
+  } else if (wasDemo) {
+    // Leaving the demo: don't carry its URL or report into someone's own app.
+    $('#r-url').value = '';
+    $('#r-desc').value = '';
+    $('#r-exp').value = '';
+    $('#r-url').focus();
+  }
+}
+$('#mode-demo').onclick = () => setMode('demo');
+$('#mode-own').onclick = () => setMode('own');
+
+$('#report-form').onsubmit = async (e) => {
+  e.preventDefault();
+  $('#gen-btn').disabled = true;
+  $('#gen-status').textContent = 'Reading the report and the target\'s fixtures…';
+  try {
+    const out = await api('/api/generate', { url: $('#r-url').value.trim(), description: $('#r-desc').value.trim(), expected: $('#r-exp').value.trim() });
+    scenario = out.scenario;
+    approvedMd = null;
+    $('#gen-status').textContent = out.generator === 'claude' ? 'Generated with Claude.' : `Template only (${out.generatorError || 'no model'}). Review every step.`;
+    $('#s-review').classList.remove('locked');
+    renderScenario();
+    $('#s-review').scrollIntoView({ behavior: 'smooth' });
+  } catch (err) {
+    $('#gen-status').textContent = err.message;
+  } finally {
+    $('#gen-btn').disabled = false;
+  }
+};
+
+// ---------- 2. review ----------
+const fields = { name: '#t-name', url: '#t-url', startingState: '#t-state', expected: '#t-exp', bugEvidence: '#t-bug' };
+
+function renderScenario() {
+  for (const [k, sel] of Object.entries(fields)) $(sel).value = scenario[k] || '';
+  $('#t-setup-method').value = scenario.setup ? scenario.setup.method : '';
+  $('#t-setup-path').value = scenario.setup ? scenario.setup.path : '';
+  $('#assumptions').innerHTML = (scenario.assumptions || []).map((a) => `<li>Assumption: ${esc(a)}</li>`).join('');
+  renderSteps();
+  refreshPreview();
+}
+
+function renderSteps() {
+  $('#steps').innerHTML = scenario.steps.map((s, i) => `
+    <li class="step ${s.kind}" data-i="${i}">
+      <span class="idx">${i + 1}</span>
+      <select data-f="kind"><option value="action" ${s.kind === 'action' ? 'selected' : ''}>Action</option><option value="check" ${s.kind === 'check' ? 'selected' : ''}>Check</option></select>
+      <div class="body">
+        <input type="text" data-f="title" value="${esc(s.title)}" placeholder="Short heading">
+        <textarea data-f="text" rows="2" placeholder="What Kane should do or verify">${esc(s.text)}</textarea>
+      </div>
+      <div class="tools">
+        <button type="button" data-a="up" title="Move up" ${i === 0 ? 'disabled' : ''}>↑</button>
+        <button type="button" data-a="down" title="Move down" ${i === scenario.steps.length - 1 ? 'disabled' : ''}>↓</button>
+        <button type="button" data-a="del" title="Remove">✕</button>
+      </div>
+    </li>`).join('');
+}
+
+$('#steps').addEventListener('input', (e) => {
+  const li = e.target.closest('.step');
+  const f = e.target.dataset.f;
+  if (!li || !f) return;
+  scenario.steps[li.dataset.i][f] = e.target.value;
+  if (f === 'kind') li.className = `step ${e.target.value}`;
+  refreshPreview();
+});
+$('#steps').addEventListener('click', (e) => {
+  const a = e.target.dataset.a;
+  if (!a) return;
+  const i = Number(e.target.closest('.step').dataset.i);
+  const st = scenario.steps;
+  if (a === 'del') st.splice(i, 1);
+  if (a === 'up') [st[i - 1], st[i]] = [st[i], st[i - 1]];
+  if (a === 'down') [st[i + 1], st[i]] = [st[i], st[i + 1]];
+  renderSteps();
+  refreshPreview();
+});
+$('#add-action').onclick = () => { scenario.steps.push({ kind: 'action', title: '', text: '' }); renderSteps(); refreshPreview(); };
+$('#add-check').onclick = () => { scenario.steps.push({ kind: 'check', title: 'Expected result', text: 'Verify ' }); renderSteps(); refreshPreview(); };
+
+for (const [k, sel] of Object.entries(fields)) $(sel).addEventListener('input', (e) => { scenario[k] = e.target.value; refreshPreview(); });
+for (const sel of ['#t-setup-method', '#t-setup-path']) {
+  $(sel).addEventListener('input', () => {
+    const method = $('#t-setup-method').value;
+    scenario.setup = method ? { method, path: $('#t-setup-path').value.trim() } : null;
+    refreshPreview();
+  });
+}
+
+let previewTimer;
+function refreshPreview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(async () => {
+    const out = await api('/api/preview', { scenario });
+    $('#md-preview').textContent = out.markdown;
+    $('#problems').innerHTML = out.problems.map((p) => `<li>${esc(p)}</li>`).join('');
+    $('#approve-btn').disabled = out.problems.length > 0;
+    const approved = approvedMd === out.markdown;
+    $('#approved-tag').innerHTML = approved ? `<span class="tag ok">approved · saved</span>${approvedNote}` : approvedMd ? '<span class="tag warn">edited since approval: approve again to run these changes</span>' : '<span class="tag">not approved</span>';
+  }, 120);
+}
+
+$('#approve-btn').onclick = async () => {
+  try {
+    const out = await api('/api/approve', { scenario });
+    approvedMd = out.markdown;
+    approvedNote = out.clearedRecordings ? ' <span class="muted">Steps changed, so Kane\'s recordings of the old version were cleared. The next run records them fresh.</span>' : '';
+    $('#file-name').textContent = out.path;
+    await loadTests(out.file);
+    refreshPreview();
+    $('#s-run').scrollIntoView({ behavior: 'smooth' });
+  } catch (err) {
+    $('#problems').innerHTML = (err.problems || [err.message]).map((p) => `<li>${esc(p)}</li>`).join('');
+  }
+};
+
+// ---------- 3. run ----------
+async function loadTests(select) {
+  const { tests, last } = await api('/api/tests');
+  $('#run-file').innerHTML = tests.length
+    ? tests.map((t) => `<option value="${esc(t.file)}">${esc(t.path)} · ${esc(t.name)}</option>`).join('')
+    : '<option value="">no saved tests yet</option>';
+  if (select) $('#run-file').value = select;
+  else if (last) $('#run-file').value = last.scenarioFile.split('/').pop();
+  if (last && !$('#verdict').innerHTML) { renderVerdict(last); renderRunSteps(last.steps); loadFeedback(); }
+}
+loadTests();
+
+$('#run-btn').onclick = () => startRun();
+$('#rerun-btn').onclick = () => { $('#s-run').scrollIntoView({ behavior: 'smooth' }); startRun(); };
+
+async function startRun() {
+  const file = $('#run-file').value;
+  if (!file) return;
+  try {
+    const { job } = await api('/api/run', { file, target: $('#run-target').value.trim(), headless: $('#run-headless').checked });
+    $('#verdict').innerHTML = '';
+    $('#run-log').innerHTML = '';
+    $('#run-steps').innerHTML = '';
+    follow(job);
+  } catch (err) {
+    $('#run-log').textContent = err.message;
+  }
+}
+
+let runSteps = [];
+function renderRunSteps(steps) {
+  runSteps = steps;
+  const icon = { passed: '✓', failed: '✗', running: '●', skipped: '–' };
+  $('#run-steps').innerHTML = steps.map((s) => `
+    <li class="s-${s.status}" data-i="${s.index}">
+      <span class="st">${icon[s.status] || '·'}</span>
+      <span>${s.kind === 'check' ? '<b>Check:</b> ' : ''}${esc(s.title)} <span class="muted">${esc(s.text)}</span></span>
+      <span class="muted">${s.status}${s.durationS ? ` · ${Math.round(s.durationS)}s` : ''}</span>
+      ${s.actions && s.actions.length ? `<span class="actions">${s.actions.map(esc).join('<br>')}</span>` : ''}
+    </li>`).join('');
+}
+
+function follow(jobId) {
+  const busy = (b) => { $('#run-btn').disabled = b; $('#rerun-btn').disabled = b; $('#agent-btn').disabled = b || lastOutcome !== 'reproduced' || !claudeReady; };
+  busy(true);
+  const es = new EventSource(`/api/jobs/${jobId}/events`);
+  const isAgent = jobId.startsWith('agent');
+  if (isAgent) $('#agent-log').innerHTML = '';
+  es.onmessage = (m) => {
+    const ev = JSON.parse(m.data);
+    if (ev.type === 'phase') {
+      if (isAgent) $('#agent-log').insertAdjacentHTML('beforeend', `<div class="tool">${esc(ev.text)}</div>`);
+      else $('#run-log').insertAdjacentHTML('beforeend', `<div>› ${esc(ev.text)}</div>`);
+    } else if (ev.type === 'step') {
+      if (!runSteps.length || !runSteps.find((s) => s.index === ev.step.index)) return;
+      const prev = runSteps.find((s) => s.index === ev.step.index);
+      Object.assign(prev, ev.step, { actions: prev.actions });
+      renderRunSteps(runSteps);
+    } else if (ev.type === 'action') {
+      const s = runSteps.find((x) => x.index === ev.stepIndex);
+      if (s) { (s.actions = s.actions || []).push(ev.text); renderRunSteps(runSteps); }
+    } else if (ev.type === 'result') {
+      renderVerdict(ev.result);
+      renderRunSteps(ev.result.steps.map((s) => ({ ...s, actions: (runSteps.find((x) => x.index === s.index) || {}).actions })));
+      loadFeedback();
+    } else if (ev.type === 'agent_tool') {
+      $('#agent-log').insertAdjacentHTML('beforeend', `<div class="tool">${esc(ev.tool)} ${esc(ev.target)}</div>`);
+    } else if (ev.type === 'agent_text' || ev.type === 'agent_done') {
+      if (ev.type === 'agent_done') $('#rerun-row').hidden = false;
+      if (ev.text) $('#agent-log').insertAdjacentHTML('beforeend', `<div class="say">${ev.type === 'agent_done' ? '<b>Agent:</b> ' : ''}${esc(ev.text)}</div>`);
+    } else if (ev.type === 'error') {
+      $('#run-log').insertAdjacentHTML('beforeend', `<div>error: ${esc(ev.text)}</div>`);
+    } else if (ev.type === 'end') {
+      es.close();
+      busy(false);
+    }
+  };
+  // Seed the step list from the saved file so progress has somewhere to land.
+  if (!isAgent) {
+    const file = $('#run-file').value;
+    if (file) api(`/api/tests/${encodeURIComponent(file)}`).then(({ scenario: s }) => {
+      if (!runSteps.length || runSteps.every((x) => x.status !== 'running')) {
+        renderRunSteps(s.steps.map((st, i) => ({ index: i + 1, title: st.title, kind: st.kind, text: st.text, status: 'pending' })));
+      }
+    });
+  }
+}
+
+const OUTCOME = {
+  reproduced: 'Bug reproduced',
+  passed: 'Passed: expected behavior holds',
+  inconclusive: 'Inconclusive: the check never ran',
+  interrupted: 'Interrupted: the app was not judged',
+};
+
+function renderVerdict(r) {
+  lastOutcome = r.outcome;
+  const obs = (r.observed || []).map((o) => `
+    <b>Expected</b><span class="obs">${esc(JSON.stringify(o.expected))}</span>
+    <b>Observed</b><span class="obs">${esc(JSON.stringify(o.observed))}</span>`).join('');
+  $('#verdict').innerHTML = `
+    <div class="verdict ${r.outcome}">
+      <h3>${OUTCOME[r.outcome]}</h3>
+      <div>${esc(r.headline)}</div>
+      ${r.failedStep ? `<div class="compare"><b>Step</b><span>${r.failedStep.index}. ${esc(r.failedStep.text)}</span>${obs}</div>` : ''}
+      ${r.detail ? `<pre style="margin-top:10px">${esc(r.detail)}</pre>` : ''}
+      <div class="muted" style="margin-top:10px">${esc(r.scenarioFile)} · ${esc(r.startUrl)} · ${new Date(r.finishedAt).toLocaleTimeString()}
+        ${r.shareUrl ? ` · <a href="${esc(r.shareUrl)}" target="_blank" rel="noopener">Kane session</a>` : ''}</div>
+    </div>`;
+  $('#s-agent').classList.toggle('locked', !r);
+  $('#agent-hint').textContent = r.outcome === 'reproduced'
+    ? 'The agent gets the scenario, failed step, expected and observed values, and may only change the app.'
+    : r.outcome === 'passed' ? 'Nothing to fix: the expected behavior holds.' : 'Resolve the run problem first; there is no behavior evidence to act on.';
+  $('#agent-btn').disabled = r.outcome !== 'reproduced' || !claudeReady;
+}
+
+async function loadFeedback() {
+  const fb = await api('/api/feedback');
+  $('#feedback').textContent = fb.markdown || '—';
+  $('#feedback-path').textContent = fb.path;
+  lastPrompt = fb.prompt;
+}
+
+$('#agent-btn').onclick = async () => {
+  try {
+    const { job } = await api('/api/agent', {});
+    $('#rerun-row').hidden = true;
+    follow(job);
+  } catch (err) {
+    $('#agent-hint').textContent = err.message;
+  }
+};
+$('#copy-btn').onclick = async () => {
+  await navigator.clipboard.writeText(lastPrompt);
+  $('#copy-btn').textContent = 'Copied';
+  setTimeout(() => ($('#copy-btn').textContent = 'Copy prompt for another agent'), 1500);
+};
+</script>
+</body>
+</html>

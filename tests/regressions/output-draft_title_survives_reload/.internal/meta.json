@@ -1,0 +1,18 @@
+{
+  "test_id": "6e79a531-bba7-4120-a668-727642f9c34a",
+  "project_id": "01M851CN01YFH5JQ3DAQATWVVH",
+  "folder_id": "01M851D1J52B5YGEN64MP2WDW7",
+  "org_id": "3449062",
+  "session_name": "draft_title_survives_reload",
+  "commit_id": "b3535da8-9eaa-43ae-8219-1fc7e6216c2b",
+  "testcase_id": "01M8CCHYDM4FQH7J8FTW25T151",
+  "executions": [
+    {
+      "execution_id": "774fd91e-e70b-4a28-92ae-55ff8abdb395",
+      "run_kind": "author",
+      "status": "failed",
+      "valid": true,
+      "at": "2026-11-26T16:57:25.940Z"
+    }
+  ]
+}

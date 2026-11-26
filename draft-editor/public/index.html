@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drafts</title>
+<style>
+  :root { --ink: #1d1d1b; --muted: #6b6b66; --line: #dedcd5; --paper: #faf9f5; --accent: #2f5d50; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 Georgia, "Times New Roman", serif; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 14px 24px; border-bottom: 1px solid var(--line); font-family: system-ui, sans-serif; font-size: 14px; }
+  header strong { letter-spacing: .02em; }
+  main { max-width: 720px; margin: 40px auto; padding: 0 20px; }
+  label { display: block; font: 600 12px system-ui, sans-serif; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 6px; }
+  input, textarea { width: 100%; border: 1px solid var(--line); background: #fff; color: inherit; border-radius: 6px; padding: 10px 12px; font: inherit; }
+  input { font-size: 26px; margin-bottom: 22px; }
+  textarea { min-height: 220px; resize: vertical; }
+  .bar { display: flex; align-items: center; gap: 14px; margin-top: 18px; font-family: system-ui, sans-serif; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 10px 22px; font: 600 15px system-ui, sans-serif; cursor: pointer; }
+  #status { font-size: 14px; color: var(--muted); }
+  #status.ok { color: var(--accent); }
+  #status.err { color: #a33; }
+</style>
+</head>
+<body>
+<header><strong>Drafts</strong><span id="updated"></span></header>
+<main>
+  <form id="editor">
+    <label for="title">Title</label>
+    <input id="title" name="title" autocomplete="off">
+    <label for="body">Draft</label>
+    <textarea id="body" name="body"></textarea>
+    <div class="bar">
+      <button type="submit" id="save">Save</button>
+      <span id="status" role="status" aria-live="polite"></span>
+    </div>
+  </form>
+</main>
+<script>
+  const id = location.pathname.split('/').pop();
+  const $ = (s) => document.querySelector(s);
+
+  function render(draft) {
+    $('#title').value = draft.title;
+    $('#body').value = draft.body;
+    document.title = draft.title + ' · Drafts';
+    $('#updated').textContent = 'Last saved ' + new Date(draft.updatedAt).toLocaleString();
+  }
+
+  fetch('/api/drafts/' + id, { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+    .then(render)
+    .catch(() => { $('#status').textContent = 'Draft not found'; $('#status').className = 'err'; });
+
+  $('#editor').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('#status').textContent = 'Saving…';
+    $('#status').className = '';
+    try {
+      const r = await fetch('/api/drafts/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: $('#title').value, body: $('#body').value }),
+      });
+      if (!r.ok) throw new Error(r.status);
+      render(await r.json());
+      $('#status').textContent = 'Saved';
+      $('#status').className = 'ok';
+    } catch {
+      $('#status').textContent = 'Could not save';
+      $('#status').className = 'err';
+    }
+  });
+</script>
+</body>
+</html>

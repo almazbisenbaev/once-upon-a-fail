@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Once Upon a Fail</title>
+<meta name="description" content="Turn a customer bug report into a browser regression test that Kane CLI runs, your coding agent fixes against, and you rerun before every release.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f6f7fa;
+    --sheet: #ffffff;
+    --ink: #1a2238;
+    --ink-soft: #545c73;
+    --rule: #d9dce6;
+    --pencil: #c8102e;
+    --pencil-soft: #fbe9ec;
+    --leaf: #2e7d4f;
+    --leaf-soft: #e6f2ea;
+    --serif: "IM Fell English", "Iowan Old Style", Georgia, serif;
+    --sans: "Instrument Sans", system-ui, -apple-system, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 var(--sans); }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid var(--pencil); outline-offset: 3px; border-radius: 4px; }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+  /* Top bar */
+  .bar { display: flex; align-items: center; gap: 24px; padding: 22px 0; }
+  .bar .mark { font: 22px/1 var(--serif); text-decoration: none; }
+  .bar nav { margin-left: auto; display: flex; gap: 22px; font-size: 15px; }
+  .bar nav a { text-decoration: none; color: var(--ink-soft); }
+  .bar nav a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+
+  /* Hero: the bug report told as a story, corrected in red pencil */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 56px; align-items: center; padding: 56px 0 96px; }
+  .hero h1 { margin: 0; font: 400 clamp(52px, 8vw, 96px)/.92 var(--serif); letter-spacing: -.01em; }
+  .hero h1 .fail { position: relative; white-space: nowrap; }
+  .hero h1 .fail::after {
+    content: ""; position: absolute; left: -4%; right: -6%; bottom: .02em; height: .14em;
+    background: var(--pencil); border-radius: 40% 60% 55% 45% / 60% 40% 60% 40%; transform: rotate(-1.5deg);
+    transform-origin: left; animation: underline .7s .3s cubic-bezier(.6, 0, .3, 1) both;
+  }
+  @keyframes underline { from { transform: rotate(-1.5deg) scaleX(0); } }
+  .hero .pitch { margin: 28px 0 32px; max-width: 30em; font-size: 19px; color: var(--ink-soft); }
+  .ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-block; padding: 13px 22px; border-radius: 999px; font: 600 16px var(--sans); text-decoration: none; border: 1.5px solid var(--ink); }
+  .btn.solid { background: var(--ink); color: #fff; }
+  .btn.solid:hover { background: #2a3553; }
+
+  .page {
+    position: relative; background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px 14px 14px 4px;
+    padding: 40px 40px 32px 48px; box-shadow: 10px 10px 0 -1px var(--paper), 10px 10px 0 0 var(--rule);
+  }
+  .page::before { content: ""; position: absolute; left: 22px; top: 0; bottom: 0; width: 1px; background: var(--pencil-soft); }
+  .page .tale { margin: 0; font: 22px/1.65 var(--serif); }
+  .page .tale::first-letter { float: left; font-size: 74px; line-height: .8; padding: 8px 10px 0 0; }
+  .struck { text-decoration: line-through; text-decoration-color: var(--pencil); text-decoration-thickness: 2px; }
+  .note { display: block; margin: 6px 0 2px; font: italic 19px/1.4 var(--serif); color: var(--pencil); transform: rotate(-1deg); transform-origin: left; }
+  .page .verdict { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 26px 0 0; padding-top: 18px; border-top: 1px dashed var(--rule); font: 14px/1.5 var(--mono); }
+  .page .verdict dt { color: var(--ink-soft); }
+  .page .verdict dd { margin: 0; }
+  .page .verdict .bad { color: var(--pencil); font-weight: 500; }
+  .page figcaption { margin-top: 14px; font-size: 13px; color: var(--ink-soft); }
+
+  /* Chapters */
+  section { padding: 88px 0; border-top: 1px solid var(--rule); }
+  section h2 { margin: 0 0 12px; font: 400 clamp(36px, 5vw, 52px)/1.05 var(--serif); }
+  section .intro { margin: 0 0 48px; max-width: 34em; color: var(--ink-soft); }
+
+  .chapters { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; counter-reset: ch; }
+  .chapters li { counter-increment: ch; padding: 0 22px 0 0; }
+  .chapters li + li { padding-left: 22px; border-left: 1px solid var(--rule); }
+  .chapters li::before { content: counter(ch, upper-roman); display: block; font: 400 40px/1 var(--serif); color: var(--pencil); margin-bottom: 14px; }
+  .chapters h3 { margin: 0 0 6px; font: 600 17px/1.3 var(--sans); }
+  .chapters p { margin: 0; font-size: 15px; color: var(--ink-soft); }
+
+  /* The kept file */
+  .keep { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 56px; align-items: start; }
+  .keep ul { margin: 0; padding: 0 0 0 20px; color: var(--ink-soft); }
+  .keep li { margin: 0 0 10px; }
+  .keep li b { color: var(--ink); font-weight: 600; }
+  .keep code { font: 15px var(--mono); white-space: nowrap; }
+  .file { margin: 0; background: var(--ink); color: #dfe3ee; border-radius: 10px; overflow: hidden; }
+  .file .name { padding: 10px 18px; font: 13px var(--mono); color: #9aa3ba; border-bottom: 1px solid #2c3653; }
+  .file pre { margin: 0; padding: 18px; font: 13px/1.65 var(--mono); white-space: pre-wrap; word-break: break-word; }
+  .file .h { color: #fff; font-weight: 500; }
+  .file .ck { color: #ff8a9b; font-weight: 500; }
+  .file .dim { color: #7d87a3; }
+
+  /* Endings */
+  .endings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border: 1px solid var(--rule); border-radius: 12px; background: var(--sheet); overflow: hidden; }
+  .ending { padding: 26px 28px; }
+  .ending:nth-child(odd) { border-right: 1px solid var(--rule); }
+  .ending:nth-child(-n+2) { border-bottom: 1px solid var(--rule); }
+  .ending h3 { margin: 0 0 6px; font: 400 26px/1.2 var(--serif); }
+  .ending p { margin: 0; font-size: 15px; color: var(--ink-soft); max-width: 32em; }
+  .ending.reproduced h3 { color: var(--pencil); }
+  .ending.passed h3 { color: var(--leaf); }
+
+  /* Closing */
+  .end { text-align: center; padding: 104px 0 120px; }
+  .end h2 { font-size: clamp(40px, 6vw, 64px); margin-bottom: 18px; }
+  .end p { margin: 0 auto 32px; max-width: 30em; color: var(--ink-soft); }
+  .end .ctas { justify-content: center; }
+  .end code { white-space: nowrap; font: 15px var(--mono); background: var(--sheet); border: 1px solid var(--rule); padding: 2px 8px; border-radius: 6px; color: var(--ink); }
+
+  footer { border-top: 1px solid var(--rule); padding: 24px 0 40px; font-size: 14px; color: var(--ink-soft); }
+
+  @media (max-width: 900px) {
+    .hero, .keep { grid-template-columns: 1fr; gap: 40px; }
+    .hero { padding: 24px 0 72px; }
+    .chapters { grid-template-columns: 1fr; gap: 28px; }
+    .chapters li, .chapters li + li { padding: 0 0 0 0; border-left: 0; display: grid; grid-template-columns: 64px 1fr; }
+    .chapters li::before { grid-row: span 2; margin: 0; font-size: 34px; }
+  }
+  @media (max-width: 620px) {
+    .wrap { padding: 0 16px; }
+    .bar nav a.hide-sm { display: none; }
+    .page { padding: 28px 22px 24px 32px; }
+    .page::before { left: 14px; }
+    .page .tale { font-size: 19px; }
+    section { padding: 64px 0; }
+    .endings { grid-template-columns: 1fr; }
+    .ending:nth-child(odd) { border-right: 0; }
+    .ending:not(:last-child) { border-bottom: 1px solid var(--rule); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero h1 .fail::after { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <a class="mark" href="/">Once Upon a Fail</a>
+    <nav aria-label="Main">
+      <a class="hide-sm" href="#how">How it works</a>
+      <a class="hide-sm" href="#endings">Outcomes</a>
+      <a href="/app">Open the app</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero">
+      <div>
+        <h1>Once upon a <span class="fail">fail</span></h1>
+        <p class="pitch">Paste a customer's bug report. Get a browser test you approve, watch Kane CLI reproduce the bug, hand the evidence to your coding agent, and rerun the same test until it passes.</p>
+        <div class="ctas">
+          <a class="btn solid" href="/app#demo">Try the demo</a>
+        </div>
+      </div>
+
+      <figure class="page" style="margin:0">
+        <p class="tale">I changed the title of my draft and clicked Save. It looked right until I refreshed,
+          <span class="struck">and they lived happily ever after.</span>
+          <span class="note">then the old title came back.</span>
+        </p>
+        <dl class="verdict">
+          <dt>Check</dt><dd>Title after reload</dd>
+          <dt>Expected</dt><dd>Friday notes</dd>
+          <dt>Observed</dt><dd class="bad">Monday notes</dd>
+        </dl>
+        <figcaption>The demo’s customer report, and what Kane saw after the reload.</figcaption>
+      </figure>
+    </div>
+
+    <section id="how">
+      <h2>How the story goes</h2>
+      <p class="intro">One report becomes a test that runs the same way today, after the fix, and before every release.</p>
+      <ol class="chapters">
+        <li>
+          <h3>Paste the report</h3>
+          <p>Give the URL of a test instance, what the user did, and what they expected to happen.</p>
+        </li>
+        <li>
+          <h3>Review the test</h3>
+          <p>Get a plain-English starting state, steps, and one check. Fix anything it got wrong, then approve it.</p>
+        </li>
+        <li>
+          <h3>Reproduce the bug</h3>
+          <p>Kane CLI runs the approved steps in a real browser. A failed check means the bug is reproduced.</p>
+        </li>
+        <li>
+          <h3>Fix it with your agent</h3>
+          <p>The failed step, expected value, and observed value go to Claude Code or any coding agent.</p>
+        </li>
+        <li>
+          <h3>Rerun the same test</h3>
+          <p>Same file, same starting state. When the check passes, the fix is verified.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section>
+      <div class="keep">
+        <div>
+          <h2>The test stays in your repo</h2>
+          <p class="intro" style="margin-bottom:24px">Approving writes a readable Kane test file. Rerun that file on any build, so a regenerated prompt can never quietly change what you're testing.</p>
+          <ul>
+            <li><b>Plain text.</b> Review it in a pull request like any other change.</li>
+            <li><b>Runs anywhere.</b> Point it at staging with <code>--target</code>; the steps and the check stay the same.</li>
+            <li><b>Starts clean.</b> The starting state is restored before every run.</li>
+          </ul>
+        </div>
+        <figure class="file">
+          <div class="name">tests/regressions/draft_title_survives_reload_test.md</div>
+<pre><span class="dim">---
+url: http://localhost:4100/drafts/1
+mode: testing
+---</span>
+
+<span class="h"># Draft title survives reload</span>
+
+- Starting state: a draft titled "Monday notes"
+- Expected result: after reloading, the title
+  contains "Friday notes"
+
+<span class="h">## Open the draft</span>
+<span class="h">## Change the title</span>
+Clear the input labeled "Title" and type "Friday notes".
+<span class="h">## Save the draft</span>
+<span class="h">## Reload the page</span>
+<span class="ck">## Check: Title after reload</span>
+Verify the input labeled "Title" contains exactly "Friday notes".</pre>
+        </figure>
+      </div>
+    </section>
+
+    <section id="endings">
+      <h2>Every run ends one of four ways</h2>
+      <p class="intro">The outcome depends on which step failed and what Kane saw, so you know whether to fix the app or the environment.</p>
+      <div class="endings">
+        <div class="ending reproduced">
+          <h3>Reproduced</h3>
+          <p>The check failed: the app showed the reported behavior. Your agent gets the observed value as evidence.</p>
+        </div>
+        <div class="ending passed">
+          <h3>Passed</h3>
+          <p>Every step passed, including the check. After a fix, the repair is verified.</p>
+        </div>
+        <div class="ending">
+          <h3>Inconclusive</h3>
+          <p>An action failed before the check ran, like a missing button. It says nothing about the bug.</p>
+        </div>
+        <div class="ending">
+          <h3>Interrupted</h3>
+          <p>The app was never judged: it was unreachable, setup failed, or the run was cancelled. No Kane credits are spent on an unreachable app.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="end">
+      <h2>Write a better ending</h2>
+      <p>The demo editor has a real save bug. Reproduce it, let your agent fix it, and watch the same test pass. To start it locally, run <code>npm start</code>.</p>
+      <div class="ctas">
+        <a class="btn solid" href="/app#demo">Try the demo</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>Once Upon a Fail turns bug reports into regression tests with Kane CLI.</footer>
+</div>
+</body>
+</html>
